@@ -15,7 +15,7 @@ class UserFactory
     {
         $user = new User();
 
-        $user->setFullName($fullName);
+        $user->setFullname($fullName);
         $user->setSurname($surname);
         $user->setAge($age);
 
