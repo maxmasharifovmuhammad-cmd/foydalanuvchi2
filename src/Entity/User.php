@@ -11,6 +11,8 @@ use ApiPlatform\Metadata\Put;
 use App\Controller\UserCreateAction;
 use App\Repository\UserRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
+use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -19,9 +21,13 @@ use Symfony\Component\Validator\Constraints as Assert;
     operations: [
         new GetCollection(),
         new Post(
-            uriTemplate: '/users/my',
+            uriTemplate: '/users/info',
             controller: UserCreateAction::class,
-            name: 'createUser'
+            name: 'userInfo'
+        ),
+        new Post(
+            uriTemplate: '/users/auth',
+            name: 'auth'
         ),
         new Get(),
         new Put(),
@@ -30,7 +36,7 @@ use Symfony\Component\Validator\Constraints as Assert;
     normalizationContext: ['groups' => ['user:read']],
     denormalizationContext: ['groups' => ['user:write']],
 )]
-class User
+class User implements PasswordAuthenticatedUserInterface, UserInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -91,5 +97,25 @@ class User
         $this->age = $age;
 
         return $this;
+    }
+
+    public function getPassword(): ?string
+    {
+        return null;
+    }
+
+    public function getRoles(): array
+    {
+        return ['ROLE_USER'];
+    }
+
+    public function eraseCredentials(): void
+    {
+        // TODO: Implement eraseCredentials() method.
+    }
+
+    public function getUserIdentifier(): string
+    {
+        return $this->getFullname();
     }
 }
