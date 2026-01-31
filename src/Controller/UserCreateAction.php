@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use ApiPlatform\Validator\ValidatorInterface;
 use App\Component\User\UserFactory;
 use App\Component\User\UserManager;
 use App\Entity\User;
@@ -15,12 +16,16 @@ class UserCreateAction extends AbstractController
     {
 
     }
-    public function __invoke(User $user): User
+    public function __invoke(User $user, ValidatorInterface $validator): User
     {
+        $validator->validate($user);
+
         $user = $this->userFactory->create(
             $user->getFullname(),
             $user->getSurname(),
-            $user->getAge()
+            $user->getAge(),
+            $user->getPassword(),
+            $user->getEmail()
         );
         $this->userManager->save($user, true);
 

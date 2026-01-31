@@ -10,7 +10,9 @@ use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
 use App\Controller\UserCreateAction;
 use App\Repository\UserRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Serializer\Annotation\Groups;
@@ -21,9 +23,10 @@ use Symfony\Component\Validator\Constraints as Assert;
     operations: [
         new GetCollection(),
         new Post(
-            uriTemplate: '/users/info',
+            uriTemplate: '/users/create',
             controller: UserCreateAction::class,
-            name: 'userInfo'
+            validate: false,
+            name: 'createUser'
         ),
         new Post(
             uriTemplate: '/users/auth',
@@ -36,6 +39,7 @@ use Symfony\Component\Validator\Constraints as Assert;
     normalizationContext: ['groups' => ['user:read']],
     denormalizationContext: ['groups' => ['user:write']],
 )]
+#[UniqueEntity('email', message: "Bu {{ value }} email allaqachon mavjud.")]
 class User implements PasswordAuthenticatedUserInterface, UserInterface
 {
     #[ORM\Id]
@@ -43,7 +47,7 @@ class User implements PasswordAuthenticatedUserInterface, UserInterface
     #[ORM\Column]
     private ?int $id = null;
 
-    #[Groups(['user:write'])]
+    #[Groups(['user:write', 'user:read'])]
     #[ORM\Column(length: 255)]
     #[Assert\NotBlank(message: 'Ism bo\'sh bo\'lmasligi kerak.')]
     private ?string $fullname = null;
@@ -53,10 +57,21 @@ class User implements PasswordAuthenticatedUserInterface, UserInterface
     #[Assert\NotBlank(message: 'Familiya bo\'sh bo\'lmasligi kerak.')]
     private ?string $surname = null;
 
-    #[Groups(['user:write'])]
-    #[ORM\Column]
+    #[Groups(['user:write', 'user:read'])]
+    #[ORM\Column(type: Types::SMALLINT)]
     #[Assert\NotBlank(message: 'Yosh bo\'sh bo\'lmasligi kerak.')]
     private ?int $age = null;
+
+    #[Groups(['user:write'])]
+    #[ORM\Column(length: 255)]
+    #[Assert\NotBlank(message: 'Parol bo\'sh bo\'lmasligi kerak.')]
+    private ?string $password = null;
+
+    #[ORM\Column(length: 255)]
+    #[Groups(['user:write', 'user:read'])]
+    #[Assert\NotBlank(message: 'Email bo\'sh bo\'lmasligi kerak.')]
+    #[Assert\Email(message: 'Email formati noto\'g\'ri.')]
+    private ?string $email = null;
 
     public function getId(): ?int
     {
@@ -101,8 +116,9 @@ class User implements PasswordAuthenticatedUserInterface, UserInterface
 
     public function getPassword(): ?string
     {
-        return null;
+        return $this->password;
     }
+
 
     public function getRoles(): array
     {
@@ -117,5 +133,24 @@ class User implements PasswordAuthenticatedUserInterface, UserInterface
     public function getUserIdentifier(): string
     {
         return $this->getFullname();
+    }
+
+    public function setPassword(string $password): static
+    {
+        $this->password = $password;
+
+        return $this;
+    }
+
+    public function getEmail(): ?string
+    {
+        return $this->email;
+    }
+
+    public function setEmail(string $email): static
+    {
+        $this->email = $email;
+
+        return $this;
     }
 }
